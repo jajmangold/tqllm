@@ -1060,7 +1060,15 @@ public:
         const uintptr_t lo = ptr & ~(page - 1);
         const uintptr_t hi = (ptr + v.size + page - 1) & ~(page - 1);
         void * dev_ptr = nullptr;
-        if (cudaHostRegister(reinterpret_cast<void *>(lo), hi - lo, cudaHostRegisterMapped) == cudaSuccess) {
+        // TQFN_PACK_SHARE=1: register the file pages read-only (the device never writes them), so they stay shared page cache
+        // instead of being copied per process (a writable pin of a private file mapping copies every page: 11.5 GB per rank)
+        unsigned reg_flags = cudaHostRegisterMapped;
+        if (const char * sh = std::getenv("TQFN_PACK_SHARE"); sh && *sh == '1') {
+            int ro = 0;
+            if (cudaDeviceGetAttribute(&ro, cudaDevAttrHostRegisterReadOnlySupported, 0) == cudaSuccess && ro) reg_flags |= cudaHostRegisterReadOnly;
+            else (void) cudaGetLastError();
+        }
+        if (cudaHostRegister(reinterpret_cast<void *>(lo), hi - lo, reg_flags) == cudaSuccess) {
             void * dev_lo = nullptr;
             if (cudaHostGetDevicePointer(&dev_lo, reinterpret_cast<void *>(lo), 0) == cudaSuccess && dev_lo) {
                 ple_host_reg_ = reinterpret_cast<void *>(lo);

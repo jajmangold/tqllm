@@ -9,7 +9,8 @@ x86-64 RTX 30 / 40 / 50 and arm64 GB10 / DGX Spark). `latest` is the newest rele
 - `TQFN_PACK_SHARE=1` (Flash-Next, with a manifest `experts=` pack file): the pack is mapped read-only and pinned in
   place instead of copied into a private pinned buffer per process, so several `tqserve` processes on one box share one
   copy of the experts in RAM. Two V100 pairs of one model: private RAM per rank 8.7 / 7.6 GB -> 1.5 / 1.7 GB, same
-  tokens per second.
+  tokens per second. With the flag the per-layer token embedding is also pinned read-only, so its 11.5 GB stays shared
+  page cache (private RAM of the rank that holds it 12.5 -> 1.7 GB on four instances).
 
 ## 3.1.0 (2026-12-11)
 
